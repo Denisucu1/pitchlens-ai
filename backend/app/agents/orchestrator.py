@@ -55,7 +55,7 @@ class PitchLensOrchestrator:
         self.current_payload: Optional[LiveMatchPayload] = None
         self.score_home = 0
         self.score_away = 0
-        self.history: List[LiveMatchPayload] = []
+        self.history: deque = deque(maxlen=120)
 
     def set_fixture(self, home_id: str, away_id: str):
         """Allows switching to any official Premier League fixture, syncing with the live matchweek progress."""
@@ -268,49 +268,18 @@ class PitchLensOrchestrator:
         return payload
 
     async def generate_studio_recap(self, language: Language = Language.EN) -> Dict[str, Any]:
-        """Generates an executive studio recap."""
+        """Generates an executive studio recap via Semantic Kernel or Grounded IQ."""
+        from app.agents.llm_copilot import copilot_service
+
         stats_h = self.stage_b.stats[self.engine.home_team.id]
         stats_a = self.stage_b.stats[self.engine.away_team.id]
-
-        if language == Language.RO:
-            title = f"Raport Oficial de Studio: {self.engine.home_team.name} {self.score_home} - {self.score_away} {self.engine.away_team.name}"
-            summary = (
-                f"O confruntare tactică spectaculoasă în Premier League. {self.engine.home_team.name} a menținut "
-                f"{stats_h.possession_pct}% posesie și un total de {stats_h.total_xG:.2f} xG din {stats_h.total_shots} șuturi. "
-                f"În replică, {self.engine.away_team.name} a generat {stats_a.total_xG:.2f} xG bazându-se pe tranziții rapide "
-                f"și {stats_a.tackles_won} recuperări decisive."
-            )
-            key_takeaway = "Eficiența în finalizare și gestionarea pressing-ului în treimea neutră au decis duelul."
-        elif language == Language.ES:
-            title = f"Informe de Estudio: {self.engine.home_team.name} {self.score_home} - {self.score_away} {self.engine.away_team.name}"
-            summary = (
-                f"Duelo táctico de alto nivel en la Premier League. {self.engine.home_team.name} dominó la posesión con un "
-                f"{stats_h.possession_pct}%, generando {stats_h.total_xG:.2f} xG en {stats_h.total_shots} disparos."
-            )
-            key_takeaway = "La precisión en el último tercio marcó la diferencia en las transiciones rápidas."
-        else:
-            title = f"Studio Match Intelligence: {self.engine.home_team.name} {self.score_home} - {self.score_away} {self.engine.away_team.name}"
-            summary = (
-                f"A high-octane Premier League tactical battle. {self.engine.home_team.name} held {stats_h.possession_pct}% possession "
-                f"and produced {stats_h.total_xG:.2f} xG from {stats_h.total_shots} total attempts. "
-                f"{self.engine.away_team.name} generated {stats_a.total_xG:.2f} xG through clinical direct counter-attacks "
-                f"and {stats_a.tackles_won} won tackles."
-            )
-            key_takeaway = "Superior spatial dominance and rapid line-breaking distribution in the half-spaces proved decisive."
-
-        return {
-            "title": title,
-            "score": f"{self.score_home} - {self.score_away}",
-            "summary": summary,
-            "key_takeaway": key_takeaway,
-            "stats": {
-                "home_possession": stats_h.possession_pct,
-                "away_possession": stats_a.possession_pct,
-                "home_xg": stats_h.total_xG,
-                "away_xg": stats_a.total_xG,
-                "home_shots": stats_h.total_shots,
-                "away_shots": stats_a.total_shots,
-                "home_passes": stats_h.total_passes,
-                "away_passes": stats_a.total_passes
-            }
-        }
+        return await copilot_service.generate_studio_recap(
+            payload=self.current_payload,
+            home_team=self.engine.home_team,
+            away_team=self.engine.away_team,
+            stats_h=stats_h,
+            stats_a=stats_a,
+            score_home=self.score_home,
+            score_away=self.score_away,
+            language=language,
+        )

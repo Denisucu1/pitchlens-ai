@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { API_BASE_URL } from "../config";
 import type { Language } from "../types";
 import { X, Trophy, Sparkles, Loader2 } from "lucide-react";
 
@@ -19,7 +20,7 @@ export const StudioRecapModal: React.FC<StudioRecapModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       setLoading(true);
-      fetch(`http://localhost:8000/api/match/recap?lang=${language}`)
+      fetch(`${API_BASE_URL}/api/match/recap?lang=${language}`)
         .then((res) => res.json())
         .then((d) => {
           setData(d);

@@ -26,9 +26,9 @@ class MatchInterpretationEngine:
         
         # Sliding window for rhythm and momentum calculations (last 15 events)
         self.recent_events: deque = deque(maxlen=15)
-        self.recent_pass_difficulties: Dict[str, List[float]] = {
-            home_team_id: [],
-            away_team_id: []
+        self.recent_pass_difficulties: Dict[str, deque] = {
+            home_team_id: deque(maxlen=100),
+            away_team_id: deque(maxlen=100),
         }
 
     def process_event(self, event: MatchEvent) -> Tuple[TeamMatchStats, TeamMatchStats, RhythmState]:

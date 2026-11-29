@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../config";
 import type { Language } from "../types";
 
 let currentAudio: HTMLAudioElement | null = null;
@@ -10,7 +11,7 @@ export function playNeuralCommentary(
   // Strip emojis, technical brackets and symbols for crystal-clear broadcast speech
   const cleanText = text
     .replace(/\[.*?\]/g, "")
-    .replace(/[\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}⭐⚡🔥🛡️⚽👀🎯🚩💥🧤⚠️]/gu, "")
+    .replace(/[\p{Extended_Pictographic}\uFE0F]/gu, "")
     .trim();
 
   if (!cleanText) return;
@@ -24,7 +25,7 @@ export function playNeuralCommentary(
     return;
   }
 
-  const audioUrl = `http://localhost:8000/api/audio/tts?text=${encodeURIComponent(cleanText)}&lang=${language}`;
+  const audioUrl = `${API_BASE_URL}/api/audio/tts?text=${encodeURIComponent(cleanText)}&lang=${language}`;
   const audio = new Audio(audioUrl);
   currentAudio = audio;
 

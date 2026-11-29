@@ -25,6 +25,9 @@ import { PlayerRatingsTable } from "./components/PlayerRatingsTable";
 import { LiveMatchHub } from "./components/LiveMatchHub";
 import { ChampionshipHub } from "./components/ChampionshipHub";
 import { PlayerFocusSelector } from "./components/PlayerFocusSelector";
+import { AgentBrainMonitor } from "./components/AgentBrainMonitor";
+import { API_BASE_URL, getWsUrl } from "./config";
+import { stadiumAudio } from "./utils/audioEffects";
 import { playNeuralCommentary, stopNeuralCommentary } from "./utils/neuralCommentator";
 
 export function App() {
@@ -46,7 +49,7 @@ export function App() {
 
   // Fetch initial teams and available clubs
   useEffect(() => {
-    fetch("http://localhost:8000/api/match/teams")
+    fetch(`${API_BASE_URL}/api/match/teams`)
       .then((res) => res.json())
       .then((data) => {
         setHomeTeam(data.home_team);
@@ -57,13 +60,21 @@ export function App() {
       })
       .catch((err) => console.error("Could not fetch teams", err));
 
-    fetch("http://localhost:8000/api/match/clubs")
+    fetch(`${API_BASE_URL}/api/match/clubs`)
       .then((res) => res.json())
       .then((data) => {
         if (data.clubs) setClubs(data.clubs);
       })
       .catch((err) => console.error("Could not fetch clubs", err));
   }, []);
+
+  // Synchronize Web Audio stadium effects with Navbar Audio toggle
+  useEffect(() => {
+    stadiumAudio.enabled = isAudioEnabled;
+    if (!isAudioEnabled) {
+      stopNeuralCommentary();
+    }
+  }, [isAudioEnabled]);
 
   // High-Definition Neural Audio Commentary (Microsoft Cognitive Neural Voices)
   useEffect(() => {
@@ -75,9 +86,13 @@ export function App() {
     const currentEvent = payload.latest_event;
     if (!currentEvent || currentEvent.event_id === lastSpokenEventId.current) return;
 
-    // Selective commentary: Speak on pivotal moments (Goals, Dangerous Shots, Saves, Interceptions, Tackles)
+    // Selective commentary: Speak on pivotal moments & set pieces
     const isPivotal =
       currentEvent.event_type === "goal" ||
+      currentEvent.event_type === "penalty" ||
+      currentEvent.event_type === "corner" ||
+      currentEvent.event_type === "free_kick" ||
+      currentEvent.event_type === "card" ||
       (currentEvent.event_type === "shot" && currentEvent.shot_outcome !== "blocked") ||
       currentEvent.event_type === "save" ||
       currentEvent.event_type === "interception" ||
@@ -104,7 +119,7 @@ export function App() {
     let reconnectTimeout: any;
 
     const connectWs = () => {
-      const ws = new WebSocket("ws://localhost:8000/ws/live");
+      const ws = new WebSocket(getWsUrl());
       wsRef.current = ws;
 
       ws.onopen = () => {
@@ -204,7 +219,7 @@ export function App() {
 
   const handleSwitchFixture = async (homeId: string, awayId: string) => {
     try {
-      const res = await fetch("http://localhost:8000/api/match/switch-fixture", {
+      const res = await fetch(`${API_BASE_URL}/api/match/switch-fixture`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ home_team_id: homeId, away_team_id: awayId }),
@@ -217,7 +232,7 @@ export function App() {
         }
       }
       // Refresh teams
-      const teamRes = await fetch("http://localhost:8000/api/match/teams");
+      const teamRes = await fetch(`${API_BASE_URL}/api/match/teams`);
       const teamData = await teamRes.json();
       setHomeTeam(teamData.home_team);
       setAwayTeam(teamData.away_team);
@@ -242,7 +257,7 @@ export function App() {
       wsRef.current.send(JSON.stringify({ action: "RESET" }));
     } else {
       try {
-        const res = await fetch("http://localhost:8000/api/match/reset", { method: "POST" });
+        const res = await fetch(`${API_BASE_URL}/api/match/reset`, { method: "POST" });
         const data = await res.json();
         setPayload(data);
       } catch (err) {
@@ -368,6 +383,9 @@ export function App() {
                 homeTeam={homeTeam}
                 awayTeam={awayTeam}
               />
+
+              {/* Multi-Agent Orchestration Handoff Monitor */}
+              <AgentBrainMonitor logs={payload?.agent_logs || []} />
             </section>
           </div>
         ) : activeTab === "players" ? (
@@ -410,6 +428,9 @@ export function App() {
                 homeTeam={homeTeam}
                 awayTeam={awayTeam}
               />
+
+              {/* Multi-Agent Orchestration Handoff Monitor */}
+              <AgentBrainMonitor logs={payload?.agent_logs || []} />
             </section>
           </div>
         ) : (

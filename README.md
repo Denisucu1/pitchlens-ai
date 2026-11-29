@@ -22,6 +22,19 @@ Football is far more than a final scoreline. Every line-breaking pass, counter-p
 
 ---
 
+## 📸 Live Broadcast Console Preview
+
+### 1. Live Match Broadcast Studio & Tactical Explainability
+![Live Match Broadcast Studio](docs/screenshots/broadcast-studio.png)
+
+### 2. Opta & Sofascore Calibrated Player Ratings & Telemetry
+![Players and Match Ratings](docs/screenshots/player-ratings.png)
+
+### 3. Live "As It Stands" Premier League Standings & Championship Hub
+![Premier League Standings Hub](docs/screenshots/standings-hub.png)
+
+---
+
 ## 🎯 Target Hackathon Categories
 - 🏆 **Grand Prize: Best Overall Solution** — Comprehensive end-to-end broadcasting copilot spanning physics ingestion, tactical explainability, live TV overlays, neural voice commentary, and multi-game league management.
 - 💡 **Best Multi-Agent Orchestration** — Built with Microsoft Semantic Kernel (Python 1.45) orchestrating five distinct pipeline stages with grounded reasoning and memory handoffs.
